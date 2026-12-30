@@ -1,0 +1,88 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-005",
+  "summary": "Add read-only DockURI v1 catalog manifest for Twin Bench operations",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-005/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "tests/test_cli.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "ad9a1b0de10ef6d74ae117d6e1640524002c5c90",
+    "targetBranch": "main",
+    "outcome": "Expose Twin Bench's two pure callables (score_predictions, build_uribench_binding) in a read-only wellmanifest.dockuri/manifest/v1 catalog with recursively closed outputSchemas and stdlib tests.",
+    "nonGoals": [
+      "Modifying scoring logic, CLI behavior, VERSION, pyproject.toml, or examples",
+      "Publishing to PyPI or granting execution/merge authority"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Register pure callables in operations/dockuri.json mirroring subactor/twin-owner#2 and verify recursive closure and callable resolution using stdlib unittest in tests/test_cli.py.",
+      "components": [
+        {
+          "name": "DockURI catalog manifest",
+          "paths": [
+            "operations/dockuri.json"
+          ]
+        },
+        {
+          "name": "CLI and manifest regression tests",
+          "paths": [
+            "tests/test_cli.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add read-only operations/dockuri.json catalog exposing proc://subactor-twin-bench/score-predictions/v1 and proc://subactor-twin-bench/build-uribench-binding/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the pull request commit to remove operations/dockuri.json and the manifest test."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing and new DockURI manifest tests pass using stdlib only."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh --actor agent"
+        ],
+        "evidence": "Both operations classify as closed with zero open nested nodes and validate live return values under Draft 2020-12."
+      }
+    ]
+  }
+}

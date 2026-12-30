@@ -1,0 +1,240 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "subactor-twin-bench",
+  "repository": "https://github.com/subactor/twin-bench",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "score_predictions",
+      "name": "score_predictions",
+      "uri": "proc://subactor-twin-bench/score-predictions/v1",
+      "desc": "Score a single recorded predictions JSON mapping against an independently labelled dataset without granting execution authority.",
+      "effects": ["pure"],
+      "runtimeRef": "twin_bench/__main__.py:score",
+      "tags": ["twin-bench", "advisory", "score"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dataset", "pred"],
+        "properties": {
+          "dataset": {"type": "object"},
+          "pred": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "dataset_id",
+          "cutoff",
+          "engine",
+          "revision",
+          "evidence_mode",
+          "dataset_kind",
+          "n",
+          "correct_top1",
+          "top1",
+          "top1_wilson_95",
+          "top3",
+          "unknown_count",
+          "unsubstantiated_source_claims",
+          "latency_samples",
+          "p50_ms",
+          "p95_ms",
+          "authority",
+          "grants_execution_authority",
+          "formal_acceptance",
+          "details"
+        ],
+        "properties": {
+          "schema": {"const": "twin-bench.offline-advisory/v1"},
+          "dataset_id": {"type": ["string", "integer", "number"]},
+          "cutoff": {"type": ["string", "integer", "number"]},
+          "engine": {"type": "string", "minLength": 1},
+          "revision": {"type": "string", "minLength": 1},
+          "evidence_mode": {
+            "type": "string",
+            "enum": ["synthetic", "imported_unverified"]
+          },
+          "dataset_kind": {"type": ["string", "null"]},
+          "n": {"type": "integer", "minimum": 0},
+          "correct_top1": {"type": "integer", "minimum": 0},
+          "top1": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "top1_wilson_95": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": "number", "minimum": 0, "maximum": 1}
+              }
+            ]
+          },
+          "top3": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "unknown_count": {"type": "integer", "minimum": 0},
+          "unsubstantiated_source_claims": {"type": "integer", "minimum": 0},
+          "latency_samples": {"type": "integer", "minimum": 0},
+          "p50_ms": {"type": ["number", "null"], "minimum": 0},
+          "p95_ms": {"type": ["number", "null"], "minimum": 0},
+          "authority": {"const": "observation_only_no_execution_grant"},
+          "grants_execution_authority": {"const": false},
+          "formal_acceptance": {"const": false},
+          "dataset_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "predictions_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "expected", "predicted", "correct"],
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "expected": {
+                  "type": "string",
+                  "enum": [
+                    "VERSION_DRIFT",
+                    "MISSING_EVIDENCE",
+                    "CONTRACT_MISMATCH",
+                    "ENVIRONMENT_FAILURE",
+                    "VERIFIED_SOURCE",
+                    "UNKNOWN"
+                  ]
+                },
+                "predicted": {
+                  "type": "string",
+                  "enum": [
+                    "VERSION_DRIFT",
+                    "MISSING_EVIDENCE",
+                    "CONTRACT_MISMATCH",
+                    "ENVIRONMENT_FAILURE",
+                    "VERIFIED_SOURCE",
+                    "UNKNOWN"
+                  ]
+                },
+                "correct": {"type": "boolean"}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "build_uribench_binding",
+      "name": "build_uribench_binding",
+      "uri": "proc://subactor-twin-bench/build-uribench-binding/v1",
+      "desc": "Build a closed, observation-only wellmanifest.uribench/benchmark-binding/v1 document from a finalized Twin Bench report and explicit context mapping.",
+      "effects": ["pure"],
+      "runtimeRef": "twin_bench/uribench_binding.py:build_uribench_binding",
+      "tags": ["twin-bench", "advisory", "uribench", "binding"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report", "context"],
+        "properties": {
+          "report": {"type": "object"},
+          "context": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "authority",
+          "record_digest",
+          "conditions",
+          "model",
+          "timing_ms",
+          "evidence",
+          "producer",
+          "verified_by"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.uribench/benchmark-binding/v1"},
+          "authority": {"const": "observation_only_no_execution_grant"},
+          "record_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "conditions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope",
+              "source_revision",
+              "gap",
+              "gap_digest",
+              "case_digest",
+              "context_digest",
+              "environment_digest",
+              "harness_digest"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string",
+                "pattern": "^scope://[a-z0-9.-]+(?:/[a-z0-9-]+){2,4}$"
+              },
+              "source_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+              "gap": {
+                "type": "string",
+                "pattern": "^urn:uritime:gap:[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+              },
+              "gap_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "case_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "context_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "environment_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "harness_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+            }
+          },
+          "model": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requested", "answered", "installed_digest"],
+            "properties": {
+              "requested": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$"
+              },
+              "answered": {
+                "oneOf": [
+                  {"type": "null"},
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$"
+                  }
+                ]
+              },
+              "installed_digest": {
+                "oneOf": [
+                  {"type": "null"},
+                  {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+                ]
+              }
+            }
+          },
+          "timing_ms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cold_load", "warm"],
+            "properties": {
+              "cold_load": {"type": ["number", "null"], "minimum": 0},
+              "warm": {"type": ["number", "null"], "minimum": 0}
+            }
+          },
+          "evidence": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\\[\\]_a-z~]+$"
+          },
+          "producer": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\\[\\]_a-z~]+$"
+          },
+          "verified_by": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\\[\\]_a-z~]+$"
+          }
+        }
+      }
+    }
+  ]
+}
