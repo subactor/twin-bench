@@ -24,7 +24,7 @@
   "conflictsWith": [],
   "integrationTicket": null,
   "delivery": {
-    "acceptedBaseSha": "bd22acc4b2ec3d7c03a6ff8e381eb612de48d437",
+    "acceptedBaseSha": "691230c9178282e9a735bc29ddf106bd82ad6da0",
     "targetBranch": "main",
     "outcome": "Bump twin-bench package version from 0.1.0 to 0.1.1 across VERSION, pyproject.toml, and twin_bench/__init__.py so a fresh local 0.1.1 wheel restores wellmanifest/python byte-for-byte parity without overwriting the published 0.1.0 artifact.",
     "nonGoals": [
