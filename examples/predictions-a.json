@@ -1,0 +1,81 @@
+{
+  "dataset_id": "synthetic-scorer-v1",
+  "cutoff": "fixed-fictional",
+  "engine": "handwritten-fixture-a",
+  "revision": "1",
+  "evidence_mode": "synthetic",
+  "predictions": [
+    {
+      "id": "synthetic-01",
+      "ranked_labels": [
+        "VERSION_DRIFT"
+      ]
+    },
+    {
+      "id": "synthetic-02",
+      "ranked_labels": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "synthetic-03",
+      "ranked_labels": [
+        "CONTRACT_MISMATCH"
+      ]
+    },
+    {
+      "id": "synthetic-04",
+      "ranked_labels": [
+        "ENVIRONMENT_FAILURE"
+      ]
+    },
+    {
+      "id": "synthetic-05",
+      "ranked_labels": [
+        "VERIFIED_SOURCE"
+      ]
+    },
+    {
+      "id": "synthetic-06",
+      "ranked_labels": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "synthetic-07",
+      "ranked_labels": [
+        "VERSION_DRIFT"
+      ]
+    },
+    {
+      "id": "synthetic-08",
+      "ranked_labels": [
+        "MISSING_EVIDENCE"
+      ]
+    },
+    {
+      "id": "synthetic-09",
+      "ranked_labels": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "synthetic-10",
+      "ranked_labels": [
+        "ENVIRONMENT_FAILURE"
+      ]
+    },
+    {
+      "id": "synthetic-11",
+      "ranked_labels": [
+        "VERIFIED_SOURCE"
+      ]
+    },
+    {
+      "id": "synthetic-12",
+      "ranked_labels": [
+        "UNKNOWN"
+      ]
+    }
+  ]
+}
