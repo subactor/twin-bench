@@ -1,0 +1,32 @@
+version: '1.0'
+governance:
+  delivery:
+    require_goal_a: true
+    default_mode: pull-request
+    allowed_modes: [pull-request, publish-only]
+    remote: origin
+    base_branch: main
+    require_clean_governance: true
+project:
+  name: twin-bench
+  type: [python]
+  description: Offline comparison of advisory classification results
+versioning:
+  strategy: semver
+  files:
+    - VERSION
+    - pyproject.toml:version
+    - twin_bench/__init__.py:__version__
+publishing:
+  enabled: true
+  registries: [pypi]
+  dry_run: false
+  fallback:
+    github_release:
+      enabled: false
+strategies:
+  python:
+    test: python -m unittest discover -s tests -v
+    build: python -m build
+    publish: twine upload --non-interactive --skip-existing dist/twin_bench-{version}*
+    publish_enabled: true
