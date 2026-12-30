@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "twin-bench"
+version = "0.1.0"
+description = "Offline comparison of advisory classification results"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/subactor/twin-bench"
+Issues = "https://github.com/subactor/twin-bench/issues"
+Examples = "https://github.com/subactor/twin-bench/tree/main/examples"
+
+[project.scripts]
+twin-bench = "twin_bench.__main__:main"
+
+[tool.setuptools]
+packages = ["twin_bench", "twin_bench.examples"]
+
+[tool.setuptools.package-dir]
+"twin_bench.examples" = "examples"
+
+[tool.setuptools.package-data]
+"twin_bench.examples" = ["cases.json", "predictions-a.json", "predictions-b.json", "report.json"]
+
+[tool.wellmanifest]
+standard = "0.20.187"
+revision = "e7895913f0be893087defc5517ccdee5f36a7b0f"
+gate = "project/governance-check.sh"
+
+[tool.pytest.ini_options]
+addopts = "-p wellmanifest_governance"
+testpaths = ["tests"]

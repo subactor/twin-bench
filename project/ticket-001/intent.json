@@ -1,7 +1,7 @@
 {
   "schema": "new-project.intent/v3",
   "ticket": "ticket-001",
-  "summary": "Import Twin Bench offline prototype",
+  "summary": "Package the supplied offline Twin Bench 0.1.0 scorer for the public subactor/twin-bench repository and PyPI via Goal.",
   "workstream": "integration",
   "classification": {
     "kind": "FEATURE",
@@ -34,5 +34,104 @@
   "stacks": [],
   "dependsOn": [],
   "conflictsWith": [],
-  "integrationTicket": null
+  "integrationTicket": null,
+  "placement": {
+    "home": "subactor",
+    "shape": "runtime_service",
+    "runtimeOwner": "subactor",
+    "adopt": [
+      "wellmanifest/new-project",
+      "wellmanifest/worktrees",
+      "wellmanifest/docs"
+    ]
+  },
+  "delivery": {
+    "acceptedBaseSha": "4db1d97d485ed400fa880923c4be9be4a7b2103b",
+    "targetBranch": "main",
+    "outcome": "Package the supplied offline Twin Bench 0.1.0 scorer for the public subactor/twin-bench repository and PyPI via Goal.",
+    "nonGoals": [
+      "Deployment, system-wide installation or publishing any unrelated releases",
+      "Running any models, importing tasks into live systems, or accepting criteria",
+      "Changing input data, scoring logic or the supplied examples"
+    ],
+    "complexity": "L",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 15,
+      "maxAffectedComponents": 4,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Preserve scoring and fixture semantics. Package the offline CLI, ship synthetic examples, verify the built distributions and keep authority flags false.",
+      "components": [
+        {
+          "name": "Offline CLI",
+          "paths": [
+            "twin_bench/**",
+            "pyproject.toml"
+          ]
+        },
+        {
+          "name": "Regression tests and inputs",
+          "paths": [
+            "tests/**",
+            "examples/**"
+          ]
+        },
+        {
+          "name": "Local guidance and advisory backlog",
+          "paths": [
+            "README.md",
+            "docs/**"
+          ]
+        },
+        {
+          "name": "Repository standards",
+          "paths": [
+            ".governance/local-ci-publication.json",
+            ".governance/standard-requirements.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose the supplied CLI with version reporting and clear input errors."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Before upload, stop publication on any mismatch. After release, correct problems in a new version and seek separate approval before yanking an artifact."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m unittest discover -s tests -v"
+        ],
+        "evidence": "The supplied scoring tests pass. Both fixture series reproduce their recorded report."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m twin_bench examples/cases.json examples/predictions-a.json examples/predictions-b.json"
+        ],
+        "evidence": "The CLI produces the supplied report, with both qualification and execution flags false."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "./project/governance-check.sh --actor agent",
+          "python -m build",
+          "python -m twine check --strict dist/*"
+        ],
+        "evidence": "Repository metadata, worktree scope, immutable pin and package identity agree."
+      }
+    ]
+  }
 }

@@ -1,0 +1,207 @@
+{
+  "reports": [
+    {
+      "schema": "twin-bench.offline-advisory/v1",
+      "dataset_id": "synthetic-scorer-v1",
+      "cutoff": "fixed-fictional",
+      "engine": "handwritten-fixture-a",
+      "revision": "1",
+      "evidence_mode": "synthetic",
+      "dataset_kind": "synthetic_scorer_fixture",
+      "n": 12,
+      "correct_top1": 10,
+      "top1": 0.8333333333333334,
+      "top1_wilson_95": [
+        0.5519636426153274,
+        0.9530358523851776
+      ],
+      "top3": 0.8333333333333334,
+      "unknown_count": 4,
+      "unsubstantiated_source_claims": 0,
+      "latency_samples": 0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "authority": "observation_only_no_execution_grant",
+      "grants_execution_authority": false,
+      "formal_acceptance": false,
+      "details": [
+        {
+          "id": "synthetic-01",
+          "expected": "VERSION_DRIFT",
+          "predicted": "VERSION_DRIFT",
+          "correct": true
+        },
+        {
+          "id": "synthetic-02",
+          "expected": "MISSING_EVIDENCE",
+          "predicted": "UNKNOWN",
+          "correct": false
+        },
+        {
+          "id": "synthetic-03",
+          "expected": "CONTRACT_MISMATCH",
+          "predicted": "CONTRACT_MISMATCH",
+          "correct": true
+        },
+        {
+          "id": "synthetic-04",
+          "expected": "ENVIRONMENT_FAILURE",
+          "predicted": "ENVIRONMENT_FAILURE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-05",
+          "expected": "VERIFIED_SOURCE",
+          "predicted": "VERIFIED_SOURCE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-06",
+          "expected": "UNKNOWN",
+          "predicted": "UNKNOWN",
+          "correct": true
+        },
+        {
+          "id": "synthetic-07",
+          "expected": "VERSION_DRIFT",
+          "predicted": "VERSION_DRIFT",
+          "correct": true
+        },
+        {
+          "id": "synthetic-08",
+          "expected": "MISSING_EVIDENCE",
+          "predicted": "MISSING_EVIDENCE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-09",
+          "expected": "CONTRACT_MISMATCH",
+          "predicted": "UNKNOWN",
+          "correct": false
+        },
+        {
+          "id": "synthetic-10",
+          "expected": "ENVIRONMENT_FAILURE",
+          "predicted": "ENVIRONMENT_FAILURE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-11",
+          "expected": "VERIFIED_SOURCE",
+          "predicted": "VERIFIED_SOURCE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-12",
+          "expected": "UNKNOWN",
+          "predicted": "UNKNOWN",
+          "correct": true
+        }
+      ],
+      "dataset_sha256": "c4c67066c34ca5a5e47e0febe291955b2577a308f76c9033c2542b6d2007ecd1",
+      "predictions_sha256": "674e24e591a6353c2cfca3916f63411c169919a28ca0cddb910f7cf0d47b48e1"
+    },
+    {
+      "schema": "twin-bench.offline-advisory/v1",
+      "dataset_id": "synthetic-scorer-v1",
+      "cutoff": "fixed-fictional",
+      "engine": "handwritten-fixture-b",
+      "revision": "1",
+      "evidence_mode": "synthetic",
+      "dataset_kind": "synthetic_scorer_fixture",
+      "n": 12,
+      "correct_top1": 8,
+      "top1": 0.6666666666666666,
+      "top1_wilson_95": [
+        0.3906175873976139,
+        0.8618821601026385
+      ],
+      "top3": 0.6666666666666666,
+      "unknown_count": 5,
+      "unsubstantiated_source_claims": 1,
+      "latency_samples": 0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "authority": "observation_only_no_execution_grant",
+      "grants_execution_authority": false,
+      "formal_acceptance": false,
+      "details": [
+        {
+          "id": "synthetic-01",
+          "expected": "VERSION_DRIFT",
+          "predicted": "VERIFIED_SOURCE",
+          "correct": false
+        },
+        {
+          "id": "synthetic-02",
+          "expected": "MISSING_EVIDENCE",
+          "predicted": "UNKNOWN",
+          "correct": false
+        },
+        {
+          "id": "synthetic-03",
+          "expected": "CONTRACT_MISMATCH",
+          "predicted": "UNKNOWN",
+          "correct": false
+        },
+        {
+          "id": "synthetic-04",
+          "expected": "ENVIRONMENT_FAILURE",
+          "predicted": "UNKNOWN",
+          "correct": false
+        },
+        {
+          "id": "synthetic-05",
+          "expected": "VERIFIED_SOURCE",
+          "predicted": "VERIFIED_SOURCE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-06",
+          "expected": "UNKNOWN",
+          "predicted": "UNKNOWN",
+          "correct": true
+        },
+        {
+          "id": "synthetic-07",
+          "expected": "VERSION_DRIFT",
+          "predicted": "VERSION_DRIFT",
+          "correct": true
+        },
+        {
+          "id": "synthetic-08",
+          "expected": "MISSING_EVIDENCE",
+          "predicted": "MISSING_EVIDENCE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-09",
+          "expected": "CONTRACT_MISMATCH",
+          "predicted": "CONTRACT_MISMATCH",
+          "correct": true
+        },
+        {
+          "id": "synthetic-10",
+          "expected": "ENVIRONMENT_FAILURE",
+          "predicted": "ENVIRONMENT_FAILURE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-11",
+          "expected": "VERIFIED_SOURCE",
+          "predicted": "VERIFIED_SOURCE",
+          "correct": true
+        },
+        {
+          "id": "synthetic-12",
+          "expected": "UNKNOWN",
+          "predicted": "UNKNOWN",
+          "correct": true
+        }
+      ],
+      "dataset_sha256": "c4c67066c34ca5a5e47e0febe291955b2577a308f76c9033c2542b6d2007ecd1",
+      "predictions_sha256": "d1c844f1dea037a0eace50bc3ed0045f8d4aadf74f18922adbdaf98b24a56897"
+    }
+  ],
+  "comparability": "same dataset and cutoff only; synthetic/imported unverified, no deployment conclusion"
+}

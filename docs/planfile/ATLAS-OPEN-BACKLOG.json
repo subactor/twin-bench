@@ -1,0 +1,36 @@
+{
+  "schema": "atlas.open-backlog/v1",
+  "repository": "subactor/twin-bench",
+  "scope_kind": "supplementary_advisory",
+  "formal_acceptance": 0,
+  "authority": false,
+  "auto_import": false,
+  "tasks": [],
+  "criteria": [],
+  "open_qualification_references": [
+    {
+      "subject": "Native UriBench format binding",
+      "status": "PROPOSED_NOT_ALLOCATED"
+    },
+    {
+      "subject": "Independent held-out historical labels",
+      "status": "PROPOSED_NOT_ALLOCATED"
+    },
+    {
+      "subject": "Reproducible comparison of imported advisory outputs",
+      "status": "PROPOSED_NOT_ALLOCATED"
+    },
+    {
+      "subject": "Measured latency/RAM/cost and data coverage",
+      "status": "PROPOSED_NOT_ALLOCATED"
+    },
+    {
+      "subject": "Independent review of benchmark outcome",
+      "status": "PROPOSED_NOT_ALLOCATED"
+    }
+  ],
+  "notes": "Prototype source included; no GitHub repo created, no new canonical tasks.",
+  "current_qualification_note": "Offline benchmark dla doradczych klasyfikacji; 10 testów, 12 fikcyjnych przypadków, dwie ręczne serie predykcji; natywna zgodność UriBench i niezależne historyczne etykiety NOT_RUN.",
+  "research_source": "https://github.com/wellmanifest/uribench",
+  "source_cutoff": "r6.75-074314Z confirmed by 075612Z"
+}

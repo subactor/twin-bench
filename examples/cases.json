@@ -1,0 +1,67 @@
+{
+  "dataset_id": "synthetic-scorer-v1",
+  "cutoff": "fixed-fictional",
+  "kind": "synthetic_scorer_fixture",
+  "cases": [
+    {
+      "id": "synthetic-01",
+      "label": "VERSION_DRIFT",
+      "description": "Fictional quality-assurance sample 1, no real system operations."
+    },
+    {
+      "id": "synthetic-02",
+      "label": "MISSING_EVIDENCE",
+      "description": "Fictional quality-assurance sample 2, no real system operations."
+    },
+    {
+      "id": "synthetic-03",
+      "label": "CONTRACT_MISMATCH",
+      "description": "Fictional quality-assurance sample 3, no real system operations."
+    },
+    {
+      "id": "synthetic-04",
+      "label": "ENVIRONMENT_FAILURE",
+      "description": "Fictional quality-assurance sample 4, no real system operations."
+    },
+    {
+      "id": "synthetic-05",
+      "label": "VERIFIED_SOURCE",
+      "description": "Fictional quality-assurance sample 5, no real system operations."
+    },
+    {
+      "id": "synthetic-06",
+      "label": "UNKNOWN",
+      "description": "Fictional quality-assurance sample 6, no real system operations."
+    },
+    {
+      "id": "synthetic-07",
+      "label": "VERSION_DRIFT",
+      "description": "Fictional quality-assurance sample 7, no real system operations."
+    },
+    {
+      "id": "synthetic-08",
+      "label": "MISSING_EVIDENCE",
+      "description": "Fictional quality-assurance sample 8, no real system operations."
+    },
+    {
+      "id": "synthetic-09",
+      "label": "CONTRACT_MISMATCH",
+      "description": "Fictional quality-assurance sample 9, no real system operations."
+    },
+    {
+      "id": "synthetic-10",
+      "label": "ENVIRONMENT_FAILURE",
+      "description": "Fictional quality-assurance sample 10, no real system operations."
+    },
+    {
+      "id": "synthetic-11",
+      "label": "VERIFIED_SOURCE",
+      "description": "Fictional quality-assurance sample 11, no real system operations."
+    },
+    {
+      "id": "synthetic-12",
+      "label": "UNKNOWN",
+      "description": "Fictional quality-assurance sample 12, no real system operations."
+    }
+  ]
+}
