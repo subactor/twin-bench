@@ -13,7 +13,10 @@ from twin_bench.__main__ import read, score
 from twin_bench.uribench_binding import (
     AUTHORITY,
     BINDING_SCHEMA,
+    EXECUTION_RECORD_SCHEMA,
     build_uribench_binding,
+    build_uribench_execution_record,
+    build_uribench_run_bundle,
     canonical_digest,
 )
 
@@ -241,6 +244,176 @@ class UriBenchBindingCliTests(unittest.TestCase):
             self.assertEqual(result.stdout, "")
             self.assertNotIn("Traceback", result.stderr)
             self.assertIn("bad-ctx.json", result.stderr)
+
+
+class UriBenchExecutionRecordTests(unittest.TestCase):
+    def setUp(self):
+        self.dataset, self.dataset_hash = read(EXAMPLES / "cases.json")
+        self.predictions, self.predictions_hash = read(EXAMPLES / "predictions-a.json")
+        self.report = score(self.dataset, self.predictions)
+        self.report.update(
+            dataset_sha256=self.dataset_hash,
+            predictions_sha256=self.predictions_hash,
+        )
+        imported_preds = copy.deepcopy(self.predictions)
+        imported_preds["evidence_mode"] = "imported_unverified"
+        self.imported_report = score(self.dataset, imported_preds)
+        self.imported_report.update(
+            dataset_sha256=self.dataset_hash,
+            predictions_sha256=self.predictions_hash,
+        )
+
+    def test_bundle_aligns_digest_and_git_head_without_fabricating_metrics(self):
+        bundle = build_uribench_run_bundle(
+            self.report,
+            make_context(),
+            ticket_id="ticket-006",
+            paradigm="offline-eval",
+            verdict="unknown",
+        )
+        self.assertEqual(set(bundle.keys()), {"record", "binding"})
+        record = bundle["record"]
+        binding = bundle["binding"]
+
+        self.assertEqual(record["schema"], EXECUTION_RECORD_SCHEMA)
+        self.assertEqual(record["authority"], AUTHORITY)
+        self.assertEqual(record["ticket_id"], "ticket-006")
+        self.assertEqual(record["paradigm"], "offline-eval")
+        self.assertEqual(record["verdict"], "unknown")
+        self.assertEqual(record["git_head"], binding["conditions"]["source_revision"])
+        self.assertIsNone(record["quality_score"])
+        self.assertIsNone(record["cost_usd"])
+        self.assertIsNone(record["duration_s"])
+        self.assertIsNone(record["ruff_delta"])
+        self.assertNotIn("model", record)
+        self.assertNotIn("complexity_smuggled", record)
+        self.assertEqual(binding["record_digest"], canonical_digest(record))
+
+    def test_synthetic_report_rejects_verdict_fixed(self):
+        with self.assertRaisesRegex(ValueError, "synthetic"):
+            build_uribench_execution_record(
+                self.report,
+                source_revision=SOURCE_REV,
+                ticket_id="ticket-006",
+                paradigm="offline-eval",
+                verdict="fixed",
+            )
+
+    def test_rejects_invalid_inputs_and_conflicting_record_digest(self):
+        bad_kwargs = [
+            {"ticket_id": "   "},
+            {"paradigm": ""},
+            {"verdict": ""},
+            {"source_revision": "deadbeef"},
+            {"model": "   "},
+            {"quality_score": float("nan")},
+            {"quality_score": True},
+            {"cost_usd": -0.01},
+            {"duration_s": -1},
+            {"ruff_delta": 1.5},
+            {"ruff_delta": False},
+            {"complexity_smuggled": "false"},
+        ]
+        base = {
+            "source_revision": SOURCE_REV,
+            "ticket_id": "ticket-006",
+            "paradigm": "offline-eval",
+            "verdict": "unknown",
+        }
+        for patch in bad_kwargs:
+            with self.subTest(patch=patch):
+                kwargs = dict(base)
+                kwargs.update(patch)
+                with self.assertRaises(ValueError):
+                    build_uribench_execution_record(self.report, **kwargs)
+
+        with self.assertRaisesRegex(ValueError, "missing required"):
+            ctx = make_context()
+            del ctx["source_revision"]
+            build_uribench_run_bundle(
+                self.report,
+                ctx,
+                ticket_id="ticket-006",
+                paradigm="offline-eval",
+                verdict="unknown",
+            )
+
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            build_uribench_run_bundle(
+                self.report,
+                make_context(record_digest=DIGEST_E),
+                ticket_id="ticket-006",
+                paradigm="offline-eval",
+                verdict="unknown",
+            )
+
+    def test_imported_unverified_bundle_preserves_explicit_metrics_and_optional_fields(
+        self,
+    ):
+        bundle = build_uribench_run_bundle(
+            self.imported_report,
+            make_context(
+                model_requested="engine-a@v1",
+                model_answered="engine-a@v1",
+                model_installed_digest=DIGEST_E,
+                verified_by="urn:actor:independent-verifier:v1",
+            ),
+            ticket_id="ticket-006",
+            paradigm="offline-eval",
+            verdict="fixed",
+            model="engine-a@v1",
+            quality_score=0.92,
+            cost_usd=0.05,
+            duration_s=12.4,
+            ruff_delta=0,
+            repository="subactor/twin-bench",
+            run_id="run-001",
+            anomaly_class="binding-gap",
+            executor="twin-bench-cli",
+            complexity_smuggled=False,
+            recorded_at="2026-12-30T13:30:00Z",
+        )
+        record = bundle["record"]
+        binding = bundle["binding"]
+        self.assertEqual(record["verdict"], "fixed")
+        self.assertEqual(record["model"], "engine-a@v1")
+        self.assertEqual(record["quality_score"], 0.92)
+        self.assertEqual(record["cost_usd"], 0.05)
+        self.assertEqual(record["duration_s"], 12.4)
+        self.assertEqual(record["ruff_delta"], 0)
+        self.assertEqual(record["repository"], "subactor/twin-bench")
+        self.assertEqual(record["run_id"], "run-001")
+        self.assertEqual(record["anomaly_class"], "binding-gap")
+        self.assertEqual(record["executor"], "twin-bench-cli")
+        self.assertIs(record["complexity_smuggled"], False)
+        self.assertEqual(record["recorded_at"], "2026-12-30T13:30:00Z")
+        self.assertEqual(binding["record_digest"], canonical_digest(record))
+        # Passing the exact matching record_digest explicitly is accepted.
+        bundle_repeat = build_uribench_run_bundle(
+            self.imported_report,
+            make_context(
+                record_digest=binding["record_digest"],
+                model_requested="engine-a@v1",
+                model_answered="engine-a@v1",
+                model_installed_digest=DIGEST_E,
+                verified_by="urn:actor:independent-verifier:v1",
+            ),
+            ticket_id="ticket-006",
+            paradigm="offline-eval",
+            verdict="fixed",
+            model="engine-a@v1",
+            quality_score=0.92,
+            cost_usd=0.05,
+            duration_s=12.4,
+            ruff_delta=0,
+            repository="subactor/twin-bench",
+            run_id="run-001",
+            anomaly_class="binding-gap",
+            executor="twin-bench-cli",
+            complexity_smuggled=False,
+            recorded_at="2026-12-30T13:30:00Z",
+        )
+        self.assertEqual(bundle_repeat, bundle)
 
 
 if __name__ == "__main__":
