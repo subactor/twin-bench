@@ -1,0 +1,78 @@
+name: Python distribution
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Verify the managed files and release inputs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python -I - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          managed = json.loads(Path(".governance/manifest.lock.json").read_bytes())["managedFiles"]
+          assert managed, "No managed file hashes"
+          for name, digest in managed.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == digest, name
+          version = Path("VERSION").read_text().strip()
+          assert re.fullmatch(r"\d+\.\d+\.\d+", version), version
+          metadata = Path("pyproject.toml")
+          if metadata.is_file():
+              package = tomllib.loads(metadata.read_text())["project"]
+              assert package["name"] == "twin-bench"
+              assert package["version"] == version
+              assert package["scripts"]["twin-bench"] == "twin_bench.__main__:main"
+              for name in ("tests/test_score.py", "tests/test_cli.py", "examples/report.json"):
+                  assert Path(name).is_file(), name
+          else:
+              # Only the initial CI change can predate the package.
+              assert os.environ["BASE_SHA"] == "bdcbbee870aee80676a4ce4e9400074892b66959"
+              assert not any(Path(name).exists() for name in ("twin_bench", "tests", "examples"))
+          PY
+      - name: Run the offline regression suite
+        if: hashFiles('pyproject.toml') != ''
+        run: python -B -m unittest discover -s tests -v
+      - name: Verify both installed distributions against the reference report
+        if: hashFiles('pyproject.toml') != ''
+        run: |
+          set -eu
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          examples="$PWD/examples"
+          version=$(cat VERSION)
+          for archive in "$PWD/dist/twin_bench-$version-py3-none-any.whl" "$PWD/dist/twin_bench-$version.tar.gz"; do
+            sandbox=$(mktemp -d "$RUNNER_TEMP/twin-bench.XXXXXXXX")
+            python -m venv "$sandbox/venv"
+            "$sandbox/venv/bin/python" -m pip install --no-deps "$archive"
+            (
+              cd "$sandbox"
+              test "$(venv/bin/twin-bench --version)" = "twin-bench $version"
+              set -- "$examples/cases.json" "$examples/predictions-a.json" "$examples/predictions-b.json"
+              venv/bin/twin-bench "$@" > command.json
+              venv/bin/python -I -m twin_bench "$@" > module.json
+              cmp "$examples/report.json" command.json
+              cmp command.json module.json
+            )
+          done
