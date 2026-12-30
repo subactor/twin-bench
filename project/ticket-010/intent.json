@@ -1,0 +1,79 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-010",
+  "summary": "Bump twin-bench version to 0.1.1 for wheel parity",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-010/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "VERSION",
+    "pyproject.toml",
+    "twin_bench/__init__.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "691230c9178282e9a735bc29ddf106bd82ad6da0",
+    "targetBranch": "main",
+    "outcome": "Bump twin-bench package version from 0.1.0 to 0.1.1 across VERSION, pyproject.toml, and twin_bench/__init__.py so a fresh local 0.1.1 wheel restores wellmanifest/python byte-for-byte parity without overwriting the published 0.1.0 artifact.",
+    "nonGoals": [
+      "Do not modify runtime behavior, TODO.md, operations/dockuri.json, or dependency bounds.",
+      "Do not overwrite dist/twin_bench-0.1.0-* or upload to PyPI."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Synchronize VERSION, pyproject.toml, and twin_bench/__init__.py at 0.1.1.",
+      "components": [
+        {
+          "name": "package-version",
+          "paths": [
+            "VERSION",
+            "pyproject.toml",
+            "twin_bench/__init__.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the version bump commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -q",
+          "ruff check twin_bench/__init__.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh",
+          "PYTHONDONTWRITEBYTECODE=1 wellman check"
+        ],
+        "evidence": "All tests pass, ruff clean, GOV-PASS, and wellman check reports 0 errors."
+      }
+    ]
+  }
+}
