@@ -1,0 +1,41 @@
+{
+  "binding": {
+    "authority": "observation_only_no_execution_grant",
+    "conditions": {
+      "case_digest": "sha256:c4c67066c34ca5a5e47e0febe291955b2577a308f76c9033c2542b6d2007ecd1",
+      "context_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "environment_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "gap": "urn:uritime:gap:twin-bench-run-bundle-v1",
+      "gap_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "harness_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "scope": "scope://subactor/twin-bench/offline-eval",
+      "source_revision": "1111111111111111111111111111111111111111"
+    },
+    "evidence": "urn:evidence:twin-bench:synthetic-run-bundle-example-1",
+    "model": {
+      "answered": null,
+      "installed_digest": null,
+      "requested": "handwritten-fixture-a@1"
+    },
+    "producer": "urn:actor:twin-bench:cli",
+    "record_digest": "sha256:b0f275b6daeae96f03fe34ca10b8c4270bfb08a45b407ac23144feb9d9b85f44",
+    "schema": "wellmanifest.uribench/benchmark-binding/v1",
+    "timing_ms": {
+      "cold_load": null,
+      "warm": null
+    },
+    "verified_by": "urn:actor:independent-verifier:pending"
+  },
+  "record": {
+    "authority": "observation_only_no_execution_grant",
+    "cost_usd": null,
+    "duration_s": null,
+    "git_head": "1111111111111111111111111111111111111111",
+    "paradigm": "offline-eval",
+    "quality_score": null,
+    "ruff_delta": null,
+    "schema": "uribench.execution-record/v1",
+    "ticket_id": "synthetic-example-001",
+    "verdict": "unknown"
+  }
+}
