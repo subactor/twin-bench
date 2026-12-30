@@ -8,7 +8,25 @@ import statistics
 from pathlib import Path
 
 from . import __version__
-from .uribench_binding import build_uribench_binding
+from .uribench_binding import build_uribench_binding, build_uribench_run_bundle
+
+_REQUIRED_BUNDLE_FIELDS = ("context", "ticket_id", "paradigm", "verdict")
+_OPTIONAL_BUNDLE_FIELDS = (
+    "model",
+    "quality_score",
+    "cost_usd",
+    "duration_s",
+    "ruff_delta",
+    "repository",
+    "run_id",
+    "anomaly_class",
+    "executor",
+    "complexity_smuggled",
+    "recorded_at",
+)
+_ALLOWED_BUNDLE_FIELDS = frozenset(_REQUIRED_BUNDLE_FIELDS) | frozenset(
+    _OPTIONAL_BUNDLE_FIELDS
+)
 
 MAX_INPUT_BYTES = 8_000_000
 LABELS = {
@@ -175,13 +193,31 @@ def main():
             "wellmanifest.uribench/benchmark-binding/v1 document"
         ),
     )
+    parser.add_argument(
+        "--uribench-run-bundle",
+        help=(
+            "Optional closed JSON bundle specification file to emit a paired "
+            "uribench.execution-record/v1 and benchmark-binding/v1 document"
+        ),
+    )
     args = parser.parse_args()
     reports = []
     current_path = args.dataset
     try:
+        if (
+            args.uribench_binding_context is not None
+            and args.uribench_run_bundle is not None
+        ):
+            raise ValueError(
+                "--uribench-binding-context and --uribench-run-bundle are mutually exclusive"
+            )
         if args.uribench_binding_context is not None and len(args.predictions) != 1:
             raise ValueError(
                 "--uribench-binding-context requires exactly one predictions file"
+            )
+        if args.uribench_run_bundle is not None and len(args.predictions) != 1:
+            raise ValueError(
+                "--uribench-run-bundle requires exactly one predictions file"
             )
         dataset, dataset_hash = read(current_path)
         for current_path in args.predictions:
@@ -196,6 +232,35 @@ def main():
             binding_context, _ = read(current_path)
             binding = build_uribench_binding(reports[0], binding_context)
             output = json.dumps(binding, indent=2, sort_keys=True, allow_nan=False)
+        elif args.uribench_run_bundle is not None:
+            current_path = args.uribench_run_bundle
+            bundle_spec, _ = read(current_path)
+            extra = sorted(set(bundle_spec.keys()) - _ALLOWED_BUNDLE_FIELDS)
+            if extra:
+                raise ValueError(
+                    f"unexpected bundle field(s): {', '.join(extra)}"
+                )
+            missing = [
+                key for key in _REQUIRED_BUNDLE_FIELDS if key not in bundle_spec
+            ]
+            if missing:
+                raise ValueError(
+                    f"missing required bundle field(s): {', '.join(missing)}"
+                )
+            optional_kwargs = {
+                key: bundle_spec[key]
+                for key in _OPTIONAL_BUNDLE_FIELDS
+                if key in bundle_spec
+            }
+            bundle = build_uribench_run_bundle(
+                reports[0],
+                bundle_spec["context"],
+                ticket_id=bundle_spec["ticket_id"],
+                paradigm=bundle_spec["paradigm"],
+                verdict=bundle_spec["verdict"],
+                **optional_kwargs,
+            )
+            output = json.dumps(bundle, indent=2, sort_keys=True, allow_nan=False)
         else:
             output = json.dumps(
                 {
