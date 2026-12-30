@@ -21,6 +21,9 @@ publishing:
   enabled: true
   registries: [pypi]
   dry_run: false
+  fallback:
+    github_release:
+      enabled: false
 strategies:
   python:
     test: python -m unittest discover -s tests -v
