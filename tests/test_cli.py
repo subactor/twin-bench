@@ -125,6 +125,21 @@ def _assert_no_ref(testcase, node, path="$"):
 
 
 def _assert_value_matches_schema(testcase, value, schema, path="$"):
+    import re
+
+    if "oneOf" in schema:
+        matches = 0
+        errors = []
+        for idx, branch in enumerate(schema["oneOf"]):
+            try:
+                _assert_value_matches_schema(testcase, value, branch, f"{path}.oneOf[{idx}]")
+                matches += 1
+            except AssertionError as exc:
+                errors.append(str(exc))
+        testcase.assertEqual(
+            matches, 1, f"{path}: expected exactly one oneOf match, got {matches}: {errors}"
+        )
+        return
     if "const" in schema:
         testcase.assertEqual(value, schema["const"], path)
     if "enum" in schema:
@@ -154,19 +169,43 @@ def _assert_value_matches_schema(testcase, value, schema, path="$"):
             elif t == "object" and isinstance(value, dict):
                 ok = True
         testcase.assertTrue(ok, f"{path}: {value!r} not in types {types}")
-    if isinstance(value, dict) and ("properties" in schema or "required" in schema or schema.get("additionalProperties") is False):
+    if isinstance(value, str):
+        if "minLength" in schema:
+            testcase.assertGreaterEqual(len(value), schema["minLength"], path)
+        if "pattern" in schema:
+            testcase.assertRegex(value, schema["pattern"], path)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema:
+            testcase.assertGreaterEqual(value, schema["minimum"], path)
+        if "maximum" in schema:
+            testcase.assertLessEqual(value, schema["maximum"], path)
+    if isinstance(value, dict):
+        if "minProperties" in schema:
+            testcase.assertGreaterEqual(len(value), schema["minProperties"], path)
+        if "maxProperties" in schema:
+            testcase.assertLessEqual(len(value), schema["maxProperties"], path)
         props = schema.get("properties") or {}
+        ap = schema.get("additionalProperties")
         for req in schema.get("required") or []:
             testcase.assertIn(req, value, f"{path}.{req} missing")
-        if schema.get("additionalProperties") is False:
+        if ap is False:
             extra = sorted(set(value.keys()) - set(props.keys()))
             testcase.assertEqual(extra, [], f"{path} unexpected keys: {extra}")
         for key, item in value.items():
             if key in props:
                 _assert_value_matches_schema(testcase, item, props[key], f"{path}.{key}")
-    if isinstance(value, list) and "items" in schema:
-        for index, item in enumerate(value):
-            _assert_value_matches_schema(testcase, item, schema["items"], f"{path}[{index}]")
+            elif isinstance(ap, dict):
+                _assert_value_matches_schema(testcase, item, ap, f"{path}.{key}")
+    if isinstance(value, list):
+        if "minItems" in schema:
+            testcase.assertGreaterEqual(len(value), schema["minItems"], path)
+        if "maxItems" in schema:
+            testcase.assertLessEqual(len(value), schema["maxItems"], path)
+        if schema.get("uniqueItems") is True:
+            testcase.assertEqual(len(value), len(set(json.dumps(x, sort_keys=True) for x in value)), path)
+        if "items" in schema:
+            for index, item in enumerate(value):
+                _assert_value_matches_schema(testcase, item, schema["items"], f"{path}[{index}]")
 
 
 class DockUriManifestTests(unittest.TestCase):
@@ -187,6 +226,7 @@ class DockUriManifestTests(unittest.TestCase):
                 "build_uribench_binding",
                 "build_uribench_execution_record",
                 "build_uribench_run_bundle",
+                "project_twin_graph_predictions",
             ],
         )
         uris = [op["uri"] for op in ops]
@@ -198,14 +238,32 @@ class DockUriManifestTests(unittest.TestCase):
             module_name = module_path.removesuffix(".py").replace("/", ".")
             target = getattr(importlib.import_module(module_name), attr)
             self.assertTrue(callable(target), op["runtimeRef"])
-            self.assertIs(
-                op["inputSchema"].get("additionalProperties"),
-                False,
-                f"{op['id']}.input must close top-level additionalProperties",
-            )
+            _assert_schema_closed(self, op["inputSchema"], f"{op['id']}.input")
             _assert_schema_closed(self, op["outputSchema"], f"{op['id']}.output")
 
-    def test_dockuri_manifest_live_outputs_match_closed_schemas(self):
+    def test_nested_input_schemas_reject_empty_objects(self):
+        manifest = json.loads(
+            (ROOT / "operations" / "dockuri.json").read_text(encoding="utf-8")
+        )
+        ops_by_id = {op["id"]: op for op in manifest["operations"]}
+        targets = [
+            ("score_predictions", "dataset"),
+            ("score_predictions", "pred"),
+            ("build_uribench_binding", "report"),
+            ("build_uribench_binding", "context"),
+            ("build_uribench_execution_record", "report"),
+            ("build_uribench_run_bundle", "report"),
+            ("build_uribench_run_bundle", "context"),
+            ("project_twin_graph_predictions", "graph_report"),
+        ]
+        for op_id, prop_name in targets:
+            with self.subTest(op=op_id, prop=prop_name):
+                prop_schema = ops_by_id[op_id]["inputSchema"]["properties"][prop_name]
+                self.assertTrue(prop_schema.get("required"), f"{op_id}.{prop_name} must declare required fields")
+                with self.assertRaises(AssertionError):
+                    _assert_value_matches_schema(self, {}, prop_schema, f"{op_id}.{prop_name}")
+
+    def test_dockuri_manifest_live_inputs_and_outputs_match_closed_schemas(self):
         manifest = json.loads(
             (ROOT / "operations" / "dockuri.json").read_text(encoding="utf-8")
         )
@@ -234,21 +292,45 @@ class DockUriManifestTests(unittest.TestCase):
             "verified_by": "urn:actor:independent-verifier:pending",
         }
 
+        _assert_value_matches_schema(
+            self,
+            {"dataset": dataset, "pred": preds},
+            ops_by_id["score_predictions"]["inputSchema"],
+            "score_predictions.input",
+        )
         report = resolve("score_predictions")(dataset, preds)
         report.update(dataset_sha256=ds_hash, predictions_sha256=p_hash)
         _assert_value_matches_schema(
             self, report, ops_by_id["score_predictions"]["outputSchema"], "score_predictions"
         )
 
+        _assert_value_matches_schema(
+            self,
+            {"report": report, "context": context},
+            ops_by_id["build_uribench_binding"]["inputSchema"],
+            "build_uribench_binding.input",
+        )
         binding = resolve("build_uribench_binding")(report, context)
         _assert_value_matches_schema(
             self, binding, ops_by_id["build_uribench_binding"]["outputSchema"], "build_uribench_binding"
         )
 
+        _assert_value_matches_schema(
+            self,
+            {
+                "report": report,
+                "source_revision": source_rev,
+                "ticket_id": "ticket-011",
+                "paradigm": "offline-eval",
+                "verdict": "unknown",
+            },
+            ops_by_id["build_uribench_execution_record"]["inputSchema"],
+            "build_uribench_execution_record.input",
+        )
         syn_record = resolve("build_uribench_execution_record")(
             report,
             source_revision=source_rev,
-            ticket_id="ticket-008",
+            ticket_id="ticket-011",
             paradigm="offline-eval",
             verdict="unknown",
         )
@@ -261,16 +343,40 @@ class DockUriManifestTests(unittest.TestCase):
 
         imp_report = resolve("score_predictions")(dataset, imp_preds)
         imp_report.update(dataset_sha256=ds_hash, predictions_sha256=p_hash)
+        imp_ctx = {
+            **context,
+            "model_requested": "engine-a@v1",
+            "model_answered": "engine-a@v1",
+            "model_installed_digest": "sha256:" + "e" * 64,
+            "verified_by": "urn:actor:independent-verifier:v1",
+        }
+        _assert_value_matches_schema(
+            self,
+            {
+                "report": imp_report,
+                "context": imp_ctx,
+                "ticket_id": "ticket-011",
+                "paradigm": "offline-eval",
+                "verdict": "fixed",
+                "model": "engine-a@v1",
+                "quality_score": 0.92,
+                "cost_usd": 0.05,
+                "duration_s": 12.4,
+                "ruff_delta": 0,
+                "repository": "subactor/twin-bench",
+                "run_id": "run-001",
+                "anomaly_class": "binding-gap",
+                "executor": "twin-bench-cli",
+                "complexity_smuggled": False,
+                "recorded_at": "2026-12-30T16:20:00Z",
+            },
+            ops_by_id["build_uribench_run_bundle"]["inputSchema"],
+            "build_uribench_run_bundle.input",
+        )
         imp_bundle = resolve("build_uribench_run_bundle")(
             imp_report,
-            {
-                **context,
-                "model_requested": "engine-a@v1",
-                "model_answered": "engine-a@v1",
-                "model_installed_digest": "sha256:" + "e" * 64,
-                "verified_by": "urn:actor:independent-verifier:v1",
-            },
-            ticket_id="ticket-008",
+            imp_ctx,
+            ticket_id="ticket-011",
             paradigm="offline-eval",
             verdict="fixed",
             model="engine-a@v1",
@@ -283,11 +389,94 @@ class DockUriManifestTests(unittest.TestCase):
             anomaly_class="binding-gap",
             executor="twin-bench-cli",
             complexity_smuggled=False,
-            recorded_at="2026-12-30T14:15:00Z",
+            recorded_at="2026-12-30T16:20:00Z",
         )
         _assert_value_matches_schema(
             self,
             imp_bundle,
             ops_by_id["build_uribench_run_bundle"]["outputSchema"],
             "build_uribench_run_bundle[imported]",
+        )
+
+        real_shape_graph = {
+            "schema": "twin-graph.read-only-assessment/v1",
+            "graph_id": "fictional-catalogue",
+            "revision": "1",
+            "snapshot_id": "fictional-001",
+            "graph_sha256": "a" * 64,
+            "snapshot_sha256": "b" * 64,
+            "note": "Assessment of supplied observations only.",
+            "counts": {"PASS": 1, "FAIL": 1, "UNKNOWN": 1},
+            "nodes": {
+                "draft": {"label": "Draft", "assessment": "PASS", "dependencies": {}, "evidence": {"draft_exists": "PASS"}},
+                "print": {"label": "Print", "assessment": "FAIL", "dependencies": {"draft": "PASS"}, "evidence": {"print_proof": "FAIL"}},
+                "web": {"label": "Web", "assessment": "UNKNOWN", "dependencies": {"draft": "PASS"}, "evidence": {"web_proof": "UNKNOWN"}},
+            },
+            "authority": "observation_only_no_execution_grant",
+            "grants_execution_authority": False,
+            "acceptance_granted": False,
+        }
+        _assert_value_matches_schema(
+            self,
+            {
+                "graph_report": real_shape_graph,
+                "cutoff": "2026-12-30",
+                "fail_label_map": {"print": "MISSING_EVIDENCE"},
+                "pass_label": "UNKNOWN",
+            },
+            ops_by_id["project_twin_graph_predictions"]["inputSchema"],
+            "project_twin_graph_predictions.input",
+        )
+        projected = resolve("project_twin_graph_predictions")(
+            real_shape_graph,
+            cutoff="2026-12-30",
+            fail_label_map={"print": "MISSING_EVIDENCE"},
+            pass_label="UNKNOWN",
+        )
+        _assert_value_matches_schema(
+            self,
+            projected,
+            ops_by_id["project_twin_graph_predictions"]["outputSchema"],
+            "project_twin_graph_predictions.output",
+        )
+        # Projected predictions must chain directly into score_predictions.input.pred.
+        _assert_value_matches_schema(
+            self,
+            projected,
+            ops_by_id["score_predictions"]["inputSchema"]["properties"]["pred"],
+            "score_predictions.input.pred[from_twin_graph]",
+        )
+
+    def test_uribench_run_bundle_example_reproduces_byte_for_byte(self):
+        from twin_bench.uribench_binding import canonical_digest
+
+        spec_path = EXAMPLES / "uribench-run-bundle-spec.json"
+        bundle_path = EXAMPLES / "uribench-run-bundle.json"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "twin_bench",
+                str(EXAMPLES / "cases.json"),
+                str(EXAMPLES / "predictions-a.json"),
+                "--uribench-run-bundle",
+                str(spec_path),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected_text = bundle_path.read_text(encoding="utf-8")
+        self.assertEqual(result.stdout, expected_text)
+
+        bundle = json.loads(expected_text)
+        self.assertEqual(set(bundle.keys()), {"record", "binding"})
+        self.assertEqual(bundle["record"]["verdict"], "unknown")
+        self.assertEqual(bundle["record"]["authority"], "observation_only_no_execution_grant")
+        self.assertEqual(bundle["binding"]["authority"], "observation_only_no_execution_grant")
+        self.assertEqual(
+            bundle["binding"]["record_digest"], canonical_digest(bundle["record"])
         )

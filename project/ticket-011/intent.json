@@ -1,0 +1,104 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-011",
+  "summary": "Close nested dockuri input schemas, register twin-graph projection op, and add synthetic run-bundle example",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-011/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "examples/uribench-run-bundle-spec.json",
+    "examples/uribench-run-bundle.json",
+    "operations/dockuri.json",
+    "tests/test_cli.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "bd22acc4b2ec3d7c03a6ff8e381eb612de48d437",
+    "targetBranch": "main",
+    "outcome": "Close all nested inputSchema objects across operations/dockuri.json (zero $ref, recursive closure on both input and output schemas), register project_twin_graph_predictions as the 5th pure catalog operation, add reproducible synthetic UriBench run-bundle fixtures under examples/, and extend tests/test_cli.py to enforce input closure, empty-object rejection, live chaining, and byte-for-byte CLI reproduction.",
+    "nonGoals": [
+      "Modifying twin_bench source files, VERSION, pyproject.toml, or dist archives",
+      "Touching sibling ticket-010 worktree or granting execution, merge, or production authority"
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 3,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Inline closed JSON Schema definitions for all nested input objects and the 5th pure op project_twin_graph_predictions in operations/dockuri.json, generate synthetic examples/uribench-run-bundle.json directly via CLI from examples/uribench-run-bundle-spec.json, and validate closure/conformance/reproducibility using stdlib unittest in tests/test_cli.py.",
+      "components": [
+        {
+          "name": "DockURI catalog manifest",
+          "paths": [
+            "operations/dockuri.json"
+          ]
+        },
+        {
+          "name": "Synthetic UriBench run-bundle fixtures",
+          "paths": [
+            "examples/uribench-run-bundle-spec.json",
+            "examples/uribench-run-bundle.json"
+          ]
+        },
+        {
+          "name": "CLI and manifest regression tests",
+          "paths": [
+            "tests/test_cli.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://subactor-twin-bench/project-twin-graph-predictions/v1 and close nested inputSchema objects across all 5 read-only operations in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the pull request commit to restore the 4-operation operations/dockuri.json, remove the two synthetic fixtures, and restore tests/test_cli.py."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "All 42 stdlib tests pass with recursive closure on inputSchema and outputSchema and zero $ref."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "cotutorial repo-registry --root . --json"
+        ],
+        "evidence": "CoTutorial discovers 5 pure catalog operations."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Synthetic run-bundle fixture reproduces byte-for-byte via CLI, cross-verifies against wellmanifest/uribench, and governance passes."
+      }
+    ]
+  }
+}

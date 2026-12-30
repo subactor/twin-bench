@@ -1,0 +1,17 @@
+{
+  "context": {
+    "context_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "environment_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "evidence": "urn:evidence:twin-bench:synthetic-run-bundle-example-1",
+    "gap": "urn:uritime:gap:twin-bench-run-bundle-v1",
+    "gap_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "harness_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "producer": "urn:actor:twin-bench:cli",
+    "scope": "scope://subactor/twin-bench/offline-eval",
+    "source_revision": "1111111111111111111111111111111111111111",
+    "verified_by": "urn:actor:independent-verifier:pending"
+  },
+  "paradigm": "offline-eval",
+  "ticket_id": "synthetic-example-001",
+  "verdict": "unknown"
+}
