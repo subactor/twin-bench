@@ -1,0 +1,38 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-001",
+  "summary": "Import Twin Bench offline prototype",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-001/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    ".governance/local-ci-publication.json",
+    ".governance/standard-requirements.json",
+    "README.md",
+    "docs/README.md",
+    "docs/planfile/ATLAS-OPEN-BACKLOG.json",
+    "docs/planfile/ATLAS-OPEN-BACKLOG.md",
+    "examples/cases.json",
+    "examples/predictions-a.json",
+    "examples/predictions-b.json",
+    "examples/report.json",
+    "pyproject.toml",
+    "tests/test_cli.py",
+    "tests/test_score.py",
+    "twin_bench/__init__.py",
+    "twin_bench/__main__.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}
