@@ -245,6 +245,145 @@ class UriBenchBindingCliTests(unittest.TestCase):
             self.assertNotIn("Traceback", result.stderr)
             self.assertIn("bad-ctx.json", result.stderr)
 
+    def test_cli_emits_run_bundle_for_single_prediction_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec_path = Path(tmp) / "bundle.json"
+            spec_path.write_text(
+                json.dumps(
+                    {
+                        "context": make_context(),
+                        "ticket_id": "ticket-007",
+                        "paradigm": "offline-eval",
+                        "verdict": "unknown",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = self._run_cli(
+                str(EXAMPLES / "cases.json"),
+                str(EXAMPLES / "predictions-a.json"),
+                "--uribench-run-bundle",
+                str(spec_path),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            bundle = json.loads(result.stdout)
+            self.assertEqual(set(bundle.keys()), {"record", "binding"})
+            record = bundle["record"]
+            binding = bundle["binding"]
+            self.assertEqual(record["schema"], EXECUTION_RECORD_SCHEMA)
+            self.assertEqual(binding["schema"], BINDING_SCHEMA)
+            self.assertEqual(binding["record_digest"], canonical_digest(record))
+            self.assertEqual(
+                record["git_head"], binding["conditions"]["source_revision"]
+            )
+            self.assertIsNone(record["quality_score"])
+            self.assertIsNone(record["cost_usd"])
+            self.assertIsNone(record["duration_s"])
+            self.assertIsNone(record["ruff_delta"])
+            self.assertNotIn("model", record)
+
+    def test_cli_rejects_binding_context_and_run_bundle_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_path = Path(tmp) / "ctx.json"
+            spec_path = Path(tmp) / "bundle.json"
+            ctx_path.write_text(json.dumps(make_context()), encoding="utf-8")
+            spec_path.write_text(
+                json.dumps(
+                    {
+                        "context": make_context(),
+                        "ticket_id": "ticket-007",
+                        "paradigm": "offline-eval",
+                        "verdict": "unknown",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = self._run_cli(
+                str(EXAMPLES / "cases.json"),
+                str(EXAMPLES / "predictions-a.json"),
+                "--uribench-binding-context",
+                str(ctx_path),
+                "--uribench-run-bundle",
+                str(spec_path),
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn("mutually exclusive", result.stderr)
+
+    def test_cli_rejects_multiple_predictions_with_run_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec_path = Path(tmp) / "bundle.json"
+            spec_path.write_text(
+                json.dumps(
+                    {
+                        "context": make_context(),
+                        "ticket_id": "ticket-007",
+                        "paradigm": "offline-eval",
+                        "verdict": "unknown",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = self._run_cli(
+                str(EXAMPLES / "cases.json"),
+                str(EXAMPLES / "predictions-a.json"),
+                str(EXAMPLES / "predictions-b.json"),
+                "--uribench-run-bundle",
+                str(spec_path),
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn("exactly one predictions file", result.stderr)
+
+    def test_cli_run_bundle_fails_closed_on_synthetic_fixed_and_unknown_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixed_path = Path(tmp) / "synthetic-fixed.json"
+            fixed_path.write_text(
+                json.dumps(
+                    {
+                        "context": make_context(),
+                        "ticket_id": "ticket-007",
+                        "paradigm": "offline-eval",
+                        "verdict": "fixed",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            res_fixed = self._run_cli(
+                str(EXAMPLES / "cases.json"),
+                str(EXAMPLES / "predictions-a.json"),
+                "--uribench-run-bundle",
+                str(fixed_path),
+            )
+            self.assertNotEqual(res_fixed.returncode, 0)
+            self.assertEqual(res_fixed.stdout, "")
+            self.assertNotIn("Traceback", res_fixed.stderr)
+
+            extra_path = Path(tmp) / "extra-key.json"
+            extra_path.write_text(
+                json.dumps(
+                    {
+                        "context": make_context(),
+                        "ticket_id": "ticket-007",
+                        "paradigm": "offline-eval",
+                        "verdict": "unknown",
+                        "grants_execution_authority": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            res_extra = self._run_cli(
+                str(EXAMPLES / "cases.json"),
+                str(EXAMPLES / "predictions-a.json"),
+                "--uribench-run-bundle",
+                str(extra_path),
+            )
+            self.assertNotEqual(res_extra.returncode, 0)
+            self.assertEqual(res_extra.stdout, "")
+            self.assertNotIn("Traceback", res_extra.stderr)
+
 
 class UriBenchExecutionRecordTests(unittest.TestCase):
     def setUp(self):
