@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from typing import Any
 
 BINDING_SCHEMA = "wellmanifest.uribench/benchmark-binding/v1"
+EXECUTION_RECORD_SCHEMA = "uribench.execution-record/v1"
 REPORT_SCHEMA = "twin-bench.offline-advisory/v1"
 AUTHORITY = "observation_only_no_execution_grant"
 
@@ -83,6 +84,38 @@ def _check_optional_ms(value: Any, label: str) -> int | float | None:
         or not math.isfinite(value)
         or value < 0
     ):
+        raise ValueError(f"invalid {label}")
+    return value
+
+
+def _require_nonempty_str(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be a non-empty string")
+    return value
+
+
+def _check_optional_nonempty_str(value: Any, label: str) -> str | None:
+    if value is None:
+        return None
+    return _require_nonempty_str(value, label)
+
+
+def _check_optional_number(
+    value: Any, label: str, *, allow_negative: bool = True
+) -> int | float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"invalid {label}")
+    if not allow_negative and value < 0:
+        raise ValueError(f"invalid {label}")
+    return value
+
+
+def _check_optional_int(value: Any, label: str) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"invalid {label}")
     return value
 
@@ -201,4 +234,136 @@ def build_uribench_binding(
         "evidence": evidence,
         "producer": producer,
         "verified_by": verified_by,
+    }
+
+
+def build_uribench_execution_record(
+    report: Mapping[str, Any],
+    *,
+    source_revision: str,
+    ticket_id: str,
+    paradigm: str,
+    verdict: str,
+    model: str | None = None,
+    quality_score: int | float | None = None,
+    cost_usd: int | float | None = None,
+    duration_s: int | float | None = None,
+    ruff_delta: int | None = None,
+    repository: str | None = None,
+    run_id: str | None = None,
+    anomaly_class: str | None = None,
+    executor: str | None = None,
+    complexity_smuggled: bool | None = None,
+    recorded_at: str | None = None,
+) -> dict[str, Any]:
+    """Build an observation-only uribench.execution-record/v1 document fail-closed.
+
+    Unset numeric metrics stay ``None`` (never fabricated). Optional string and
+    boolean fields are omitted when ``None`` to conform to the UriBench JSON
+    Schema. Synthetic reports are forbidden from claiming ``verdict="fixed"``.
+    """
+    evidence_mode, _dataset_sha256, _engine, _revision = _check_report(report)
+    git_head = _match(_SOURCE_REV, source_revision, "source_revision")
+    checked_ticket_id = _require_nonempty_str(ticket_id, "ticket_id")
+    checked_paradigm = _require_nonempty_str(paradigm, "paradigm")
+    checked_verdict = _require_nonempty_str(verdict, "verdict")
+    if evidence_mode == "synthetic" and checked_verdict == "fixed":
+        raise ValueError("synthetic report cannot claim verdict 'fixed'")
+
+    if complexity_smuggled is not None and not isinstance(complexity_smuggled, bool):
+        raise ValueError("invalid complexity_smuggled")
+
+    record: dict[str, Any] = {
+        "schema": EXECUTION_RECORD_SCHEMA,
+        "authority": AUTHORITY,
+        "ticket_id": checked_ticket_id,
+        "paradigm": checked_paradigm,
+        "verdict": checked_verdict,
+        "git_head": git_head,
+        "quality_score": _check_optional_number(quality_score, "quality_score"),
+        "cost_usd": _check_optional_number(
+            cost_usd, "cost_usd", allow_negative=False
+        ),
+        "duration_s": _check_optional_number(
+            duration_s, "duration_s", allow_negative=False
+        ),
+        "ruff_delta": _check_optional_int(ruff_delta, "ruff_delta"),
+    }
+
+    checked_model = _check_optional_nonempty_str(model, "model")
+    if checked_model is not None:
+        record["model"] = checked_model
+
+    for key, raw in (
+        ("repository", repository),
+        ("run_id", run_id),
+        ("anomaly_class", anomaly_class),
+        ("executor", executor),
+        ("recorded_at", recorded_at),
+    ):
+        checked = _check_optional_nonempty_str(raw, key)
+        if checked is not None:
+            record[key] = checked
+
+    if complexity_smuggled is not None:
+        record["complexity_smuggled"] = complexity_smuggled
+
+    return record
+
+
+def build_uribench_run_bundle(
+    report: Mapping[str, Any],
+    context: Mapping[str, Any],
+    *,
+    ticket_id: str,
+    paradigm: str,
+    verdict: str,
+    model: str | None = None,
+    quality_score: int | float | None = None,
+    cost_usd: int | float | None = None,
+    duration_s: int | float | None = None,
+    ruff_delta: int | None = None,
+    repository: str | None = None,
+    run_id: str | None = None,
+    anomaly_class: str | None = None,
+    executor: str | None = None,
+    complexity_smuggled: bool | None = None,
+    recorded_at: str | None = None,
+) -> dict[str, Any]:
+    """Build a paired execution-record and benchmark-binding bundle fail-closed."""
+    if not isinstance(context, Mapping):
+        raise ValueError("binding context must be a mapping")
+    if "source_revision" not in context:
+        raise ValueError("missing required context field(s): source_revision")
+
+    record = build_uribench_execution_record(
+        report,
+        source_revision=context["source_revision"],
+        ticket_id=ticket_id,
+        paradigm=paradigm,
+        verdict=verdict,
+        model=model,
+        quality_score=quality_score,
+        cost_usd=cost_usd,
+        duration_s=duration_s,
+        ruff_delta=ruff_delta,
+        repository=repository,
+        run_id=run_id,
+        anomaly_class=anomaly_class,
+        executor=executor,
+        complexity_smuggled=complexity_smuggled,
+        recorded_at=recorded_at,
+    )
+    record_digest = canonical_digest(record)
+    if "record_digest" in context and context["record_digest"] != record_digest:
+        raise ValueError(
+            "context record_digest does not match execution record digest"
+        )
+
+    binding_context = dict(context)
+    binding_context["record_digest"] = record_digest
+    binding = build_uribench_binding(report, binding_context)
+    return {
+        "record": record,
+        "binding": binding,
     }
