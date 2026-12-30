@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-008",
+  "summary": "Register uribench execution-record and run-bundle ops in DockURI manifest",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-008/**",
+    "operations/dockuri.json",
+    "tests/test_cli.py"
+  ],
+  "forbiddenPaths": ["project/ticket-*/user-*.md"],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "ffc9e99f941965fbbe757c8bfce12471016ea74e",
+    "targetBranch": "main",
+    "outcome": "Expose Twin Bench's build_uribench_execution_record and build_uribench_run_bundle pure callables in operations/dockuri.json with zero $ref and recursively closed Draft 2020-12 schemas, verified by stdlib live-output tests.",
+    "nonGoals": [
+      "Modifying twin_bench source files, VERSION, pyproject.toml, or dist archives",
+      "Publishing to PyPI or granting execution, merge, or production authority"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Append build_uribench_execution_record and build_uribench_run_bundle with fully inlined closed outputSchemas in operations/dockuri.json mirroring ticket-005 and validate live outputs with stdlib unittest in tests/test_cli.py.",
+      "components": [
+        {
+          "name": "DockURI catalog manifest",
+          "paths": [
+            "operations/dockuri.json"
+          ]
+        },
+        {
+          "name": "CLI and manifest regression tests",
+          "paths": [
+            "tests/test_cli.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://subactor-twin-bench/build-uribench-execution-record/v1 and proc://subactor-twin-bench/build-uribench-run-bundle/v1 in read-only operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the pull request commit to restore the 2-operation operations/dockuri.json and previous manifest test."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -W error::ResourceWarning -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing and new DockURI manifest and live-output tests pass using stdlib only."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh"
+        ],
+        "evidence": "All 4 operations expose closed zero-$ref Draft 2020-12 schemas and pass governance checks."
+      }
+    ]
+  }
+}
