@@ -8,6 +8,7 @@ import statistics
 from pathlib import Path
 
 from . import __version__
+from .uribench_binding import build_uribench_binding
 
 MAX_INPUT_BYTES = 8_000_000
 LABELS = {
@@ -167,10 +168,21 @@ def main():
         nargs="+",
         help="JSON prediction files for the same dataset and cutoff",
     )
+    parser.add_argument(
+        "--uribench-binding-context",
+        help=(
+            "Optional JSON context file to emit a single "
+            "wellmanifest.uribench/benchmark-binding/v1 document"
+        ),
+    )
     args = parser.parse_args()
     reports = []
     current_path = args.dataset
     try:
+        if args.uribench_binding_context is not None and len(args.predictions) != 1:
+            raise ValueError(
+                "--uribench-binding-context requires exactly one predictions file"
+            )
         dataset, dataset_hash = read(current_path)
         for current_path in args.predictions:
             predictions, prediction_hash = read(current_path)
@@ -179,14 +191,20 @@ def main():
                 dataset_sha256=dataset_hash, predictions_sha256=prediction_hash
             )
             reports.append(report)
-        output = json.dumps(
-            {
-                "reports": reports,
-                "comparability": "same dataset and cutoff only; synthetic/imported unverified, no deployment conclusion",
-            },
-            indent=2,
-            allow_nan=False,
-        )
+        if args.uribench_binding_context is not None:
+            current_path = args.uribench_binding_context
+            binding_context, _ = read(current_path)
+            binding = build_uribench_binding(reports[0], binding_context)
+            output = json.dumps(binding, indent=2, sort_keys=True, allow_nan=False)
+        else:
+            output = json.dumps(
+                {
+                    "reports": reports,
+                    "comparability": "same dataset and cutoff only; synthetic/imported unverified, no deployment conclusion",
+                },
+                indent=2,
+                allow_nan=False,
+            )
     except (OSError, ValueError, TypeError, OverflowError, RecursionError) as error:
         parser.error(f"{current_path}: {error}")
     print(output)
