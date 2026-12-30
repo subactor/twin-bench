@@ -235,6 +235,244 @@
           }
         }
       }
+    },
+    {
+      "id": "build_uribench_execution_record",
+      "name": "build_uribench_execution_record",
+      "uri": "proc://subactor-twin-bench/build-uribench-execution-record/v1",
+      "desc": "Build an observation-only uribench.execution-record/v1 document fail-closed from a finalized Twin Bench report and explicit metadata without fabricating metrics.",
+      "effects": ["pure"],
+      "runtimeRef": "twin_bench/uribench_binding.py:build_uribench_execution_record",
+      "tags": ["twin-bench", "advisory", "uribench", "execution-record"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report", "source_revision", "ticket_id", "paradigm", "verdict"],
+        "properties": {
+          "report": {"type": "object"},
+          "source_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+          "ticket_id": {"type": "string", "minLength": 1},
+          "paradigm": {"type": "string", "minLength": 1},
+          "verdict": {"type": "string", "minLength": 1},
+          "model": {"type": ["string", "null"], "minLength": 1},
+          "quality_score": {"type": ["number", "null"]},
+          "cost_usd": {"type": ["number", "null"], "minimum": 0},
+          "duration_s": {"type": ["number", "null"], "minimum": 0},
+          "ruff_delta": {"type": ["integer", "null"]},
+          "repository": {"type": ["string", "null"], "minLength": 1},
+          "run_id": {"type": ["string", "null"], "minLength": 1},
+          "anomaly_class": {"type": ["string", "null"], "minLength": 1},
+          "executor": {"type": ["string", "null"], "minLength": 1},
+          "complexity_smuggled": {"type": ["boolean", "null"]},
+          "recorded_at": {"type": ["string", "null"], "minLength": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "authority",
+          "ticket_id",
+          "paradigm",
+          "verdict",
+          "git_head",
+          "quality_score",
+          "cost_usd",
+          "duration_s",
+          "ruff_delta"
+        ],
+        "properties": {
+          "schema": {"const": "uribench.execution-record/v1"},
+          "authority": {"const": "observation_only_no_execution_grant"},
+          "ticket_id": {"type": "string", "minLength": 1},
+          "paradigm": {"type": "string", "minLength": 1},
+          "verdict": {"type": "string", "minLength": 1},
+          "git_head": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+          "quality_score": {"type": ["number", "null"]},
+          "cost_usd": {"type": ["number", "null"], "minimum": 0},
+          "duration_s": {"type": ["number", "null"], "minimum": 0},
+          "ruff_delta": {"type": ["integer", "null"]},
+          "model": {"type": "string", "minLength": 1},
+          "repository": {"type": "string", "minLength": 1},
+          "run_id": {"type": "string", "minLength": 1},
+          "anomaly_class": {"type": "string", "minLength": 1},
+          "executor": {"type": "string", "minLength": 1},
+          "complexity_smuggled": {"type": "boolean"},
+          "recorded_at": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    {
+      "id": "build_uribench_run_bundle",
+      "name": "build_uribench_run_bundle",
+      "uri": "proc://subactor-twin-bench/build-uribench-run-bundle/v1",
+      "desc": "Build a paired, observation-only uribench.execution-record/v1 and benchmark-binding/v1 bundle fail-closed with aligned git_head and record_digest.",
+      "effects": ["pure"],
+      "runtimeRef": "twin_bench/uribench_binding.py:build_uribench_run_bundle",
+      "tags": ["twin-bench", "advisory", "uribench", "run-bundle"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report", "context", "ticket_id", "paradigm", "verdict"],
+        "properties": {
+          "report": {"type": "object"},
+          "context": {"type": "object"},
+          "ticket_id": {"type": "string", "minLength": 1},
+          "paradigm": {"type": "string", "minLength": 1},
+          "verdict": {"type": "string", "minLength": 1},
+          "model": {"type": ["string", "null"], "minLength": 1},
+          "quality_score": {"type": ["number", "null"]},
+          "cost_usd": {"type": ["number", "null"], "minimum": 0},
+          "duration_s": {"type": ["number", "null"], "minimum": 0},
+          "ruff_delta": {"type": ["integer", "null"]},
+          "repository": {"type": ["string", "null"], "minLength": 1},
+          "run_id": {"type": ["string", "null"], "minLength": 1},
+          "anomaly_class": {"type": ["string", "null"], "minLength": 1},
+          "executor": {"type": ["string", "null"], "minLength": 1},
+          "complexity_smuggled": {"type": ["boolean", "null"]},
+          "recorded_at": {"type": ["string", "null"], "minLength": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["record", "binding"],
+        "properties": {
+          "record": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "authority",
+              "ticket_id",
+              "paradigm",
+              "verdict",
+              "git_head",
+              "quality_score",
+              "cost_usd",
+              "duration_s",
+              "ruff_delta"
+            ],
+            "properties": {
+              "schema": {"const": "uribench.execution-record/v1"},
+              "authority": {"const": "observation_only_no_execution_grant"},
+              "ticket_id": {"type": "string", "minLength": 1},
+              "paradigm": {"type": "string", "minLength": 1},
+              "verdict": {"type": "string", "minLength": 1},
+              "git_head": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+              "quality_score": {"type": ["number", "null"]},
+              "cost_usd": {"type": ["number", "null"], "minimum": 0},
+              "duration_s": {"type": ["number", "null"], "minimum": 0},
+              "ruff_delta": {"type": ["integer", "null"]},
+              "model": {"type": "string", "minLength": 1},
+              "repository": {"type": "string", "minLength": 1},
+              "run_id": {"type": "string", "minLength": 1},
+              "anomaly_class": {"type": "string", "minLength": 1},
+              "executor": {"type": "string", "minLength": 1},
+              "complexity_smuggled": {"type": "boolean"},
+              "recorded_at": {"type": "string", "minLength": 1}
+            }
+          },
+          "binding": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "authority",
+              "record_digest",
+              "conditions",
+              "model",
+              "timing_ms",
+              "evidence",
+              "producer",
+              "verified_by"
+            ],
+            "properties": {
+              "schema": {"const": "wellmanifest.uribench/benchmark-binding/v1"},
+              "authority": {"const": "observation_only_no_execution_grant"},
+              "record_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "conditions": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope",
+                  "source_revision",
+                  "gap",
+                  "gap_digest",
+                  "case_digest",
+                  "context_digest",
+                  "environment_digest",
+                  "harness_digest"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "pattern": "^scope://[a-z0-9.-]+(?:/[a-z0-9-]+){2,4}$"
+                  },
+                  "source_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                  "gap": {
+                    "type": "string",
+                    "pattern": "^urn:uritime:gap:[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                  },
+                  "gap_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                  "case_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                  "context_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                  "environment_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                  "harness_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+                }
+              },
+              "model": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["requested", "answered", "installed_digest"],
+                "properties": {
+                  "requested": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$"
+                  },
+                  "answered": {
+                    "oneOf": [
+                      {"type": "null"},
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$"
+                      }
+                    ]
+                  },
+                  "installed_digest": {
+                    "oneOf": [
+                      {"type": "null"},
+                      {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+                    ]
+                  }
+                }
+              },
+              "timing_ms": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["cold_load", "warm"],
+                "properties": {
+                  "cold_load": {"type": ["number", "null"], "minimum": 0},
+                  "warm": {"type": ["number", "null"], "minimum": 0}
+                }
+              },
+              "evidence": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\\[\\]_a-z~]+$"
+              },
+              "producer": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\\[\\]_a-z~]+$"
+              },
+              "verified_by": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\\[\\]_a-z~]+$"
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }
