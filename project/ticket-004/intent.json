@@ -1,0 +1,98 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-004",
+  "summary": "Add fail-closed native UriBench benchmark-binding/v1 adapter",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-004/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "tests/test_uribench_binding.py",
+    "twin_bench/__main__.py",
+    "twin_bench/uribench_binding.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "b7ffbcd881d61a57dccb445124852ddf4f36f814",
+    "targetBranch": "main",
+    "outcome": "Add a pure-stdlib fail-closed wellmanifest.uribench/benchmark-binding/v1 adapter and optional --uribench-binding-context CLI flag without altering default Twin Bench output.",
+    "nonGoals": [
+      "Running real model benchmarks or publishing to PyPI",
+      "Changing default report output, scoring logic, examples, VERSION, or pyproject.toml",
+      "Granting execution, merge, or formal acceptance authority"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep the adapter stdlib-only in twin_bench/uribench_binding.py and expose it via an optional --uribench-binding-context flag in twin_bench/__main__.py so default CLI output stays byte-for-byte identical to examples/report.json.",
+      "components": [
+        {
+          "name": "Offline CLI and UriBench binding adapter",
+          "paths": [
+            "twin_bench/uribench_binding.py",
+            "twin_bench/__main__.py"
+          ]
+        },
+        {
+          "name": "Regression tests",
+          "paths": [
+            "tests/test_uribench_binding.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add optional --uribench-binding-context CLI flag for emitting a single closed wellmanifest.uribench/benchmark-binding/v1 document."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the pull request commit to restore CLI behavior without the optional flag."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing and new fail-closed UriBench binding tests pass using stdlib only."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -B -m twin_bench examples/cases.json examples/predictions-a.json examples/predictions-b.json"
+        ],
+        "evidence": "Default CLI output remains byte-for-byte identical to examples/report.json."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "./project/governance-check.sh --actor agent"
+        ],
+        "evidence": "Governance scope, delivery block, and cross-contract UriBench conformance check pass with zero errors."
+      }
+    ]
+  }
+}
